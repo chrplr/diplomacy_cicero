@@ -164,6 +164,27 @@ The model weights are not part of the image. Download them into `./models` (see 
 docker run --rm -it --gpus all --shm-size=8g -v "$PWD/models:/opt/cicero/models" diplomacy_cicero
 ```
 
+To check that the GPU is usable from the container:
+
+```
+docker run --rm --gpus all diplomacy_cicero python -c "import torch; print(torch.ones(3).cuda())"
+```
+
+**If Docker was installed as a snap** (`snap list docker`), the snap provides its own copy of the NVIDIA Container Toolkit, and `--runtime nvidia` must be added to the `docker run` commands above. If they fail with `libnvidia-ml.so.1: cannot open shared object file` or an unknown `nvidia` runtime, look at the log of the snap's GPU setup service:
+
+```
+journalctl -u snap.docker.nvidia-container-toolkit.service
+```
+
+If it says `NVIDIA hardware not found` although `nvidia-smi` works on the host, run the setup without the hardware check. Restarting Docker stops all running containers:
+
+```
+sudo snap run --shell docker.nvidia-container-toolkit -c '. $SNAP/usr/share/nvidia-container-toolkit/lib; ensure_nvidia_data_dirs; cdi_generate && nvidia_runtime_config && docker_runtime_configure'
+sudo snap restart docker
+```
+
+This was needed with version 29.10.0 of the Docker snap on Ubuntu 26.04. It probably has to be repeated after an update of the NVIDIA driver.
+
 Building the image downloads packages from several sites, some of which may disappear. To be able to run this code in the future, keep the image itself and not only the Dockerfile:
 
 ```
