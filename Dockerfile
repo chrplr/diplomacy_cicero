@@ -54,6 +54,14 @@ RUN export CMAKE_PREFIX_PATH="$(python -c 'import sys; print(sys.base_prefix)')"
 # Switch to the build of torch used at run time
 RUN uv pip install "torch==1.7.1+${TORCH_BUILD}" "torchvision==0.8.2+${TORCH_BUILD}" -f "$TORCH_INDEX"
 
+# Vocabulary that ParlAI would otherwise download when it loads a language model
+RUN dir=/opt/venv/lib/python3.8/site-packages/data/gpt2 \
+    && mkdir -p "$dir" && cd "$dir" \
+    && curl -fLO https://dl.fbaipublicfiles.com/fairseq/gpt2_bpe/vocab.bpe \
+    && curl -fLO https://dl.fbaipublicfiles.com/fairseq/gpt2_bpe/encoder.json \
+    && echo "1ce1664773c50f3e0cc8842619a93edc4624525b728b188a9e0be33b7726adc5  vocab.bpe" | sha256sum -c - \
+    && echo "196139668be63f3b5d6574427317ae82f612a97c5d1cdaf36ed2256dbf636783  encoder.json" | sha256sum -c -
+
 # Copy the result, so that the final image does not contain intermediate layers
 FROM base
 COPY --from=build /opt /opt

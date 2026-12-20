@@ -217,6 +217,23 @@ If you don't have sufficient memory to load two agents, you can load a single ag
 
 `python run.py --adhoc --cfg conf/c01_ag_cmp/cmp.prototxt Iagent_one=agents/cicero.prototxt use_shared_agent=1 power_one=TURKEY`
 
+### Trying Cicero's dialogue model
+
+The full Cicero agent loads many language models at once and needs much more than 8 GB of GPU memory. To try its dialogue model alone, without planning and without message filters, use `cicero_reply`. It needs about 6 GB of GPU memory, 16 GB of RAM while loading, and the model files.
+
+You give it a position, a message to answer and a plan, i.e. the orders that Cicero intends to play and those it expects from the other power. Cicero normally computes this plan itself. The plan must cover both powers, from the current phase to the next movement phase:
+
+```
+python -m parlai_diplomacy.scripts.cicero_reply --power ENGLAND --to FRANCE -n 3 \
+    --message "Shall we agree to keep the English Channel empty?" \
+    --plan "S1901M ENGLAND: A LVP - YOR, F LON - ENG, F EDI - NTH" \
+    --plan "S1901M FRANCE: A PAR - BUR, A MAR - SPA, F BRE - MAO" \
+    --plan "F1901M ENGLAND: A YOR - BEL VIA, F ENG - BRE, F NTH C A YOR - BEL" \
+    --plan "F1901M FRANCE: A BUR - BEL, A SPA - POR, F MAO H"
+```
+
+By default, the position is the start of a new game. Use `--game` and `--phase` for another one, e.g. `--game data/example_fullpress_game.json --phase S1902M`; the messages of that game are taken into account. Use `--help` to see all options.
+
 ### Training models in RL
 
 To run the training for Cicero and/or Diplodocus:
