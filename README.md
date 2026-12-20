@@ -104,10 +104,8 @@ source .venv/bin/activate
 # Install pytorch (CPU build, needed for compiling)
 uv pip install "torch==1.7.1+cpu" "torchvision==0.8.2+cpu" -f https://download.pytorch.org/whl/torch_stable.html
 
-# Install python requirements and build tools.
-# pillow: later versions are incompatible with the numpy version we pin.
-# cmake: recent versions order the -std flags differently, which breaks the postman build.
-uv pip install -r requirements.txt "pillow==9.5.0" "cmake==3.22.*" "pybind11[global]==2.6.2"
+# Install python requirements and build tools, at the exact versions that were tested
+uv pip install -r requirements.lock.txt
 
 # Install protoc into the virtual environment (must match the protobuf version in requirements.txt)
 curl -fLo protoc.zip https://github.com/protocolbuffers/protobuf/releases/download/v3.19.1/protoc-3.19.1-linux-x86_64.zip
@@ -141,6 +139,36 @@ In later sessions, only `source .venv/bin/activate` is needed. Where the rest of
 `make`, and therefore `make test_fast`, fails with a cuDNN error while the CUDA build of PyTorch is installed. To recompile, e.g. after a pull, reinstall the CPU build, set the two `export` variables again, run `make`, and switch back to the CUDA build. To run the unit tests without recompiling, use `python -m pytest heyhi/ fairdiplomacy/ parlai_diplomacy/ unit_tests/`.
 
 These steps were tested on Ubuntu 26.04 (x86_64) with gcc 15.2 and uv 0.11.7.
+
+[requirements.lock.txt](requirements.lock.txt) lists the exact version of every package except PyTorch. To regenerate it after changing `requirements.txt`, install with the command below instead, then run `uv pip freeze --exclude-editable`, leaving out `torch` and `torchvision`.
+
+```
+# pillow: later versions are incompatible with the numpy version we pin.
+# cmake: recent versions order the -std flags differently, which breaks the postman build.
+uv pip install -r requirements.txt "pillow==9.5.0" "cmake==3.22.*" "pybind11[global]==2.6.2"
+```
+
+### Docker image
+
+The [Dockerfile](Dockerfile) runs the same steps, including the unit tests, and produces an image that contains Python 3.8, all packages and the compiled extensions:
+
+```
+docker build -t diplomacy_cicero .
+# or, without CUDA:
+docker build -t diplomacy_cicero:cpu --build-arg TORCH_BUILD=cpu .
+```
+
+The model weights are not part of the image. Download them into `./models` (see below) and mount that directory. Using the GPU requires the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html):
+
+```
+docker run --rm -it --gpus all --shm-size=8g -v "$PWD/models:/opt/cicero/models" diplomacy_cicero
+```
+
+Building the image downloads packages from several sites, some of which may disappear. To be able to run this code in the future, keep the image itself and not only the Dockerfile:
+
+```
+docker save diplomacy_cicero | gzip > diplomacy_cicero.tar.gz   # restore with: docker load -i diplomacy_cicero.tar.gz
+```
 
 ### Downloading model files
 

@@ -1,0 +1,18 @@
+# Virtual environments and model weights (mount the latter at run time)
+.venv
+models
+# Build products, recreated inside the image
+build
+dipcc/build
+**/cmake_build
+**/*.so
+**/*.egg-info
+**/__pycache__
+conf/*_pb2.py
+conf/*_pb2.pyi
+conf/*_cfgs.py
+conf/*_cfgs.pyi
+# Secrets
+**/.env
+**/client_secret.json
+**/service_account_credentials.json
